@@ -163,13 +163,20 @@ function unwrap<T>(data: PaginatedResponse<T> | T[]): T[] {
   return Array.isArray(data) ? data : data.results ?? [];
 }
 
-export async function adminLogin(
+export interface AdminLoginChallenge {
+  challenge_id: string;
+  requires_2fa: boolean;
+  expires_in_seconds: number;
+  detail: string;
+}
+
+export async function adminLoginStep1(
   identifier: string,
   password: string,
-): Promise<AdminSession> {
+): Promise<AdminLoginChallenge> {
   purgeLegacyBrowserStorage();
 
-  const data = await apiRequest<AdminSession>("/api/v1/auth/login/", {
+  return apiRequest<AdminLoginChallenge>("/api/v1/auth/admin/login/", {
     method: "POST",
     body: JSON.stringify({
       identifier: identifier.trim(),
@@ -177,9 +184,24 @@ export async function adminLogin(
     }),
     cache: "no-store",
   });
+}
+
+export async function adminVerify2FA(
+  challengeId: string,
+  code: string,
+): Promise<AdminSession> {
+  purgeLegacyBrowserStorage();
+
+  const data = await apiRequest<AdminSession>("/api/v1/auth/admin/verify-2fa/", {
+    method: "POST",
+    body: JSON.stringify({
+      challenge_id: challengeId,
+      code: code.trim(),
+    }),
+    cache: "no-store",
+  });
 
   if (!ADMIN_ALLOWED_ROLES.has(data.user.role)) {
-    // Révoquer immédiatement le jeton d'un compte non-admin pour éviter toute fuite.
     await adminLogout(data);
     throw new ApiError(
       "Identifiants invalides ou privilèges insuffisants.",

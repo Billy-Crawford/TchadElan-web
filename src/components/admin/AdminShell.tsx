@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import { ApiError } from "@/lib/api";
 import {
-  adminLogin,
+  adminLoginStep1,
   adminLogout,
+  adminVerify2FA,
   purgeLegacyBrowserStorage,
+  type AdminLoginChallenge,
   type AdminSession,
 } from "@/lib/admin-api";
 import { ContactsSection } from "./ContactsSection";
@@ -29,12 +31,14 @@ const ADMIN_TABS: Array<{ id: AdminTab; label: string; adminOnly?: boolean }> = 
 
 export function AdminShell() {
   // Session strictement en RAM (jamais en localStorage/sessionStorage) :
-  // chaque visite ou rechargement de /admin impose une authentification explicite.
+  // chaque visite ou rechargement impose une authentification 2FA explicite.
   const [session, setSession] = useState<AdminSession | null>(null);
   const sessionRef = useRef<AdminSession | null>(null);
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [challenge, setChallenge] = useState<AdminLoginChallenge | null>(null);
+  const [otpCode, setOtpCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
@@ -47,7 +51,6 @@ export function AdminShell() {
     sessionRef.current = session;
   }, [session]);
 
-  // Révoque la session côté serveur dès que l'admin quitte la route /admin
   useEffect(() => {
     return () => {
       if (sessionRef.current) {
@@ -57,7 +60,7 @@ export function AdminShell() {
     };
   }, []);
 
-  // Déconnexion automatique après 15 min d'inactivité (OWASP Session Management)
+  // Déconnexion automatique après 15 min d'inactivité
   useEffect(() => {
     if (!session) return;
 
@@ -67,6 +70,8 @@ export function AdminShell() {
       timer = setTimeout(() => {
         const current = sessionRef.current;
         setSession(null);
+        setChallenge(null);
+        setOtpCode("");
         setLoginError(
           "Session verrouillée après 15 minutes d’inactivité. Veuillez vous reconnecter.",
         );
@@ -95,30 +100,28 @@ export function AdminShell() {
   const handleUnauthorized = useCallback(() => {
     const current = sessionRef.current;
     setSession(null);
+    setChallenge(null);
+    setOtpCode("");
     setLoginError("Votre session a expiré. Veuillez vous reconnecter.");
     if (current) {
       void adminLogout(current);
     }
   }, []);
 
-  async function handleLogin(e: FormEvent) {
+  async function handleStep1(e: FormEvent) {
     e.preventDefault();
     if (!identifier.trim() || !password || submitting) return;
     setSubmitting(true);
     setLoginError(null);
     try {
-      const nextSession = await adminLogin(identifier, password);
-      setSession(nextSession);
+      const nextChallenge = await adminLoginStep1(identifier, password);
+      setChallenge(nextChallenge);
       setPassword("");
-      setActiveTab(
-        nextSession.user.role === "content_editor" ? "editorial" : "overview",
-      );
+      setOtpCode("");
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 429) {
-          setLoginError(
-            "Trop de tentatives de connexion. Patiente une minute avant de réessayer.",
-          );
+          setLoginError(err.message);
         } else {
           setLoginError(err.message);
         }
@@ -130,9 +133,35 @@ export function AdminShell() {
     }
   }
 
+  async function handleStep2(e: FormEvent) {
+    e.preventDefault();
+    if (!challenge || otpCode.trim().length !== 6 || submitting) return;
+    setSubmitting(true);
+    setLoginError(null);
+    try {
+      const nextSession = await adminVerify2FA(challenge.challenge_id, otpCode);
+      setSession(nextSession);
+      setChallenge(null);
+      setOtpCode("");
+      setActiveTab(
+        nextSession.user.role === "content_editor" ? "editorial" : "overview",
+      );
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setLoginError(err.message);
+      } else {
+        setLoginError("Impossible de vérifier le code 2FA.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function handleLogout() {
     const current = session;
     setSession(null);
+    setChallenge(null);
+    setOtpCode("");
     setLoginError(null);
     if (current) {
       await adminLogout(current);
@@ -143,76 +172,139 @@ export function AdminShell() {
     return (
       <section className="mx-auto max-w-md px-5 py-16 sm:px-8 sm:py-24">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-          Back-office TchadElan · Accès restreint
+          Back-office TchadElan · Double authentification (2FA)
         </p>
         <h1 className="font-serif-editorial mt-3 text-3xl font-bold tracking-tight text-[var(--ink)]">
-          Authentification requise
+          {challenge ? "Code de vérification" : "Authentification requise"}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-          Accès réservé aux administrateurs et éditeurs habilités. Par sécurité,
-          la session n’est jamais mémorisée dans le navigateur et expire après
-          15 minutes d’inactivité.
+          {challenge
+            ? challenge.detail
+            : "Accès réservé aux administrateurs et éditeurs habilités. Par sécurité, chaque connexion exige un code à 6 chiffres envoyé par e-mail et n’est jamais mémorisée dans le navigateur."}
         </p>
 
-        <form
-          onSubmit={(e) => void handleLogin(e)}
-          autoComplete="off"
-          className="mt-8 space-y-5"
-        >
-          <div>
-            <label
-              htmlFor="admin-email"
-              className="block text-xs font-semibold text-[var(--ink)]"
-            >
-              Adresse e-mail
-            </label>
-            <input
-              id="admin-email"
-              type="email"
-              autoComplete="off"
-              required
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="admin@tchadelan.td"
-              className="mt-1.5 h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)]"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="admin-password"
-              className="block text-xs font-semibold text-[var(--ink)]"
-            >
-              Mot de passe
-            </label>
-            <input
-              id="admin-password"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1.5 h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)]"
-            />
-          </div>
-
-          {loginError ? (
-            <p
-              role="alert"
-              className="rounded-lg border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs text-[var(--error-fg)]"
-            >
-              {loginError}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+        {!challenge ? (
+          <form
+            onSubmit={(e) => void handleStep1(e)}
+            autoComplete="off"
+            className="mt-8 space-y-5"
           >
-            {submitting ? "Vérification en cours…" : "Se connecter"}
-          </button>
-        </form>
+            <div>
+              <label
+                htmlFor="admin-email"
+                className="block text-xs font-semibold text-[var(--ink)]"
+              >
+                Adresse e-mail
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                autoComplete="off"
+                required
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="admin@tchadelan.td"
+                className="mt-1.5 h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-semibold text-[var(--ink)]"
+              >
+                Mot de passe
+              </label>
+              <input
+                id="admin-password"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1.5 h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)]"
+              />
+            </div>
+
+            {loginError ? (
+              <p
+                role="alert"
+                className="rounded-lg border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs text-[var(--error-fg)]"
+              >
+                {loginError}
+              </p>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {submitting ? "Envoi du code 2FA…" : "Recevoir le code 2FA"}
+            </button>
+          </form>
+        ) : (
+          <form
+            onSubmit={(e) => void handleStep2(e)}
+            autoComplete="off"
+            className="mt-8 space-y-5"
+          >
+            <div>
+              <label
+                htmlFor="admin-otp"
+                className="block text-xs font-semibold text-[var(--ink)]"
+              >
+                Code à 6 chiffres (valable 5 minutes)
+              </label>
+              <input
+                id="admin-otp"
+                type="text"
+                inputMode="numeric"
+                pattern="\d{6}"
+                maxLength={6}
+                autoComplete="one-time-code"
+                required
+                value={otpCode}
+                onChange={(e) =>
+                  setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                placeholder="000000"
+                className="tabular-nums mt-1.5 h-12 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-center text-xl font-bold tracking-[0.35em] text-[var(--ink)]"
+              />
+            </div>
+
+            {loginError ? (
+              <p
+                role="alert"
+                className="rounded-lg border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs text-[var(--error-fg)]"
+              >
+                {loginError}
+              </p>
+            ) : null}
+
+            <div className="flex flex-col gap-3">
+              <button
+                type="submit"
+                disabled={submitting || otpCode.length !== 6}
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                {submitting ? "Vérification…" : "Valider et ouvrir la console"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setChallenge(null);
+                  setOtpCode("");
+                  setLoginError(null);
+                }}
+                className="text-xs font-medium text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+              >
+                Recommencer la connexion
+              </button>
+            </div>
+          </form>
+        )}
       </section>
     );
   }
@@ -228,7 +320,7 @@ export function AdminShell() {
       <header className="flex flex-col gap-4 pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-            Back-office TchadElan · {session.user.role} · Session volatile
+            Back-office TchadElan · {session.user.role} · Session 2FA volatile
           </p>
           <h1 className="font-serif-editorial mt-2 text-3xl font-bold tracking-tight text-[var(--ink)]">
             Pilotage éditorial &amp; opérations
