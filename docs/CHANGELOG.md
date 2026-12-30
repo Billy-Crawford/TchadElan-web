@@ -16,3 +16,7 @@
   - `ContactsSection.tsx` (`EF-25`) : journal des mises en relation, statut du consentement élève et parental, transmission à l'école et suivi des statuts (dont double confirmation d'inscription).
   - `UsersAuditSection.tsx` (`EF-26`) : comptes utilisateurs, changement de rôle RBAC (Super-Admin uniquement) et journal d'audit récent.
 - Validation complète : `npm run lint` (`0` erreur), `npx tsc --noEmit` (`0` erreur) et `npm run build` (`11/11` pages).
+
+## 2026-12-30 — Durcissement sécurité Web (retrait des liens Admin publics, robots.txt & headers HTTP)
+- Suppression de tout lien `/admin` visible dans l'interface publique (`SiteHeader.tsx` et `SiteFooter.tsx`) : l'accès au back-office se fait uniquement par URL directe connue de l'équipe.
+- Ajout de `src/app/robots.ts` (`Disallow: /admin`, `/parent-consent`) et des en-têtes HTTP de sécurité dans `next.config.ts` (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Robots-Tag: noindex, nofollow`).

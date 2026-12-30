@@ -36,11 +36,6 @@ export function SiteFooter() {
                     Validation parentale
                   </Link>
                 </li>
-                <li>
-                  <Link href="/admin" className="hover:text-[var(--ink)]">
-                    Back-office Admin
-                  </Link>
-                </li>
               </ul>
             </div>
 

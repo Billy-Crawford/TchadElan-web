@@ -47,12 +47,6 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
-          <Link
-            href="/admin"
-            className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--ink)] px-3.5 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90"
-          >
-            Admin
-          </Link>
         </div>
       </div>
 
