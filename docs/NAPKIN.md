@@ -12,6 +12,5 @@
 - **Neutralité & Mineurs** : aucun classement sponsorisé ; zéro PII dans les logs.
 
 ## État courant (2026-12-30)
-- **Jalon W1** : terminé (`/` vitrine SSR, `/annuaire` 3 onglets + détail sourcé, `/neutralite`, `/parent-consent`, `/cgu`, `/confidentialite`, `/mentions-legales`, `/admin` entrée).
-- **Prochaine étape (Jalon W2)** : back-office `/admin` complet (`V1-WEB-03` à `V1-WEB-05`).
-- **Rappel déploiement** : une fois le site déployé (ex. Vercel), mettre à jour `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` et `CSRF_TRUSTED_ORIGINS` sur Render pour que les liens e-mail de consentement parental pointent vers le vrai domaine web.
+- **Jalon W1 & Jalon W2 terminés (100 % Web V1)** : vitrine `/`, annuaire `/annuaire`, charte `/neutralite`, consentement parental `/parent-consent`, légal (`/cgu`, `/confidentialite`, `/mentions-legales`) et back-office complet `/admin` (`EF-20` à `EF-26`).
+- **Prochaine étape** : Déploiement sur **Vercel** (`TchadElan-web`) puis mise à jour sur Render de `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` et `CSRF_TRUSTED_ORIGINS` avec l'URL finale Vercel.

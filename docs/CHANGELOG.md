@@ -6,3 +6,13 @@
 - Implémentation du client API typé (`src/lib/api.ts`) branché sur `https://tchadelan-api.onrender.com` avec timeout 45s (compatible réveil Render) et gestion d'erreurs propre.
 - Création des pages publiques : `/` (vitrine SSR), `/annuaire` (Filières, Métiers, Écoles avec filtres, recherche, détail sourcé et 4 états UI), `/neutralite` (`EF-02`), `/parent-consent` (`EF-16`), `/cgu`, `/confidentialite`, `/mentions-legales`, et entrée `/admin`.
 - Intégration des logos officiels TchadElan dans `public/images/` et création de `web/AGENTS.md`, `web/README.md` et `web/docs/`.
+
+## 2026-12-30 — Jalon W2 : Back-office d'administration (`/admin`)
+- Création du client API admin typé (`src/lib/admin-api.ts`) avec session `sessionStorage`, contrôle RBAC (`content_editor`, `admin`, `super_admin`) et déconnexion avec révocation refresh token.
+- Implémentation des 5 modules du back-office dans `src/components/admin/` (Design Direction C Atelier) :
+  - `OverviewSection.tsx` (`EF-24`) : KPIs élèves, complétion test d'orientation, catalogue publié, fiches à actualiser, questions IA, coût LLM cumulé USD et réindexation RAG en un clic.
+  - `EditorialSection.tsx` (`EF-20`–`EF-22`) : gestion Filières/Métiers/Écoles, filtre par statut, création de brouillons et transitions `Vérifier` / `Publier`.
+  - `UnansweredSection.tsx` (`EF-23`) : file des questions IA sans réponse avec filtre statut et note de résolution éditoriale.
+  - `ContactsSection.tsx` (`EF-25`) : journal des mises en relation, statut du consentement élève et parental, transmission à l'école et suivi des statuts (dont double confirmation d'inscription).
+  - `UsersAuditSection.tsx` (`EF-26`) : comptes utilisateurs, changement de rôle RBAC (Super-Admin uniquement) et journal d'audit récent.
+- Validation complète : `npm run lint` (`0` erreur), `npx tsc --noEmit` (`0` erreur) et `npm run build` (`11/11` pages).
