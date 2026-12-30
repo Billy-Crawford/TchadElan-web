@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
@@ -13,7 +13,14 @@ import { formatFrenchDate } from "@/lib/formatters";
 
 export function ParentalConsentClient() {
   const searchParams = useSearchParams();
-  const token = (searchParams.get("token") || "").trim();
+  const [token] = useState(() => (searchParams.get("token") || "").trim());
+
+  // Retire immédiatement le secret ?token=... de la barre d'adresse et de l'historique
+  useEffect(() => {
+    if (token && typeof window !== "undefined" && window.location.search) {
+      window.history.replaceState({}, "", "/parent-consent");
+    }
+  }, [token]);
 
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<ParentalConsentResult | null>(null);

@@ -18,3 +18,13 @@
   - Ne jamais lier `/admin` depuis la navigation publique (`SiteHeader`, `SiteFooter`) ; l'équipe y accède par URL directe (ou sous-domaine dédié en production).
   - Bloquer l'indexation de `/admin` et `/parent-consent` via `robots.ts` et l'en-tête HTTP `X-Robots-Tag: noindex, nofollow`.
   - Ajouter les en-têtes de sécurité HTTP dans `next.config.ts` (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`), en complément du RBAC serveur et du rate-limiting Django DRF.
+
+## WEB-ADR-003 — Session Admin RAM volatile, Idle Timeout 15 min, CSP/HSTS & Purge token parental
+- **Date** : 2026-12-30
+- **Statut** : Adoptée
+- **Contexte** : Le stockage d'un JWT admin en `sessionStorage` maintenait la connexion après rechargement et exposait le jeton en cas de XSS. Par ailleurs, le jeton `?token=` de `/parent-consent` restait visible dans l'historique navigateur.
+- **Décision** :
+  - **Zéro persistance navigateur** pour le back-office : jeton conservé uniquement en mémoire volatile React (`useState`), purge proactive de toute ancienne clé `sessionStorage`/`localStorage`, révocation serveur (`POST /api/v1/auth/logout/`) dès sortie de `/admin` ou après **15 minutes d'inactivité**.
+  - **Anti-énumération & révocation immédiate** : tout compte non-admin qui tente de se connecter sur `/admin` voit son jeton immédiatement révoqué côté serveur avec un message générique.
+  - **Durcissement HTTP (`next.config.ts`)** : `poweredByHeader: false`, `Content-Security-Policy` stricte, `Strict-Transport-Security` (HSTS), `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Cache-Control: no-store` sur `/admin` et `/parent-consent`, `Referrer-Policy: no-referrer` sur `/parent-consent`.
+  - **Nettoyage d'URL** : `window.history.replaceState` retire `?token=...` de l'URL dès chargement de `/parent-consent`.

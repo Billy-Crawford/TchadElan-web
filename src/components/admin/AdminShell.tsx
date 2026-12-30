@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ApiError } from "@/lib/api";
 import {
   adminLogin,
   adminLogout,
-  clearStoredSession,
-  loadStoredSession,
+  purgeLegacyBrowserStorage,
   type AdminSession,
 } from "@/lib/admin-api";
 import { ContactsSection } from "./ContactsSection";
@@ -18,6 +17,8 @@ import { UsersAuditSection } from "./UsersAuditSection";
 
 type AdminTab = "overview" | "editorial" | "unanswered" | "contacts" | "users";
 
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes d'inactivité max
+
 const ADMIN_TABS: Array<{ id: AdminTab; label: string; adminOnly?: boolean }> = [
   { id: "overview", label: "Vue d’ensemble", adminOnly: true },
   { id: "editorial", label: "Éditorial" },
@@ -26,42 +27,11 @@ const ADMIN_TABS: Array<{ id: AdminTab; label: string; adminOnly?: boolean }> = 
   { id: "users", label: "Comptes & Audit", adminOnly: true },
 ];
 
-const sessionListeners = new Set<() => void>();
-let cachedSessionRaw: string | null | undefined = undefined;
-let cachedSessionObj: AdminSession | null = null;
-
-function subscribeSession(cb: () => void) {
-  sessionListeners.add(cb);
-  return () => {
-    sessionListeners.delete(cb);
-  };
-}
-
-function getSessionSnapshot(): AdminSession | null {
-  if (typeof window === "undefined") return null;
-  const raw = sessionStorage.getItem("tchadelan_admin_session");
-  if (raw !== cachedSessionRaw) {
-    cachedSessionRaw = raw;
-    cachedSessionObj = loadStoredSession();
-  }
-  return cachedSessionObj;
-}
-
-function getServerSessionSnapshot(): AdminSession | null {
-  return null;
-}
-
-function notifySessionChange() {
-  cachedSessionRaw = undefined;
-  sessionListeners.forEach((fn) => fn());
-}
-
 export function AdminShell() {
-  const session = useSyncExternalStore(
-    subscribeSession,
-    getSessionSnapshot,
-    getServerSessionSnapshot,
-  );
+  // Session strictement en RAM (jamais en localStorage/sessionStorage) :
+  // chaque visite ou rechargement de /admin impose une authentification explicite.
+  const [session, setSession] = useState<AdminSession | null>(null);
+  const sessionRef = useRef<AdminSession | null>(null);
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -69,10 +39,66 @@ export function AdminShell() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
 
+  useEffect(() => {
+    purgeLegacyBrowserStorage();
+  }, []);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  // Révoque la session côté serveur dès que l'admin quitte la route /admin
+  useEffect(() => {
+    return () => {
+      if (sessionRef.current) {
+        void adminLogout(sessionRef.current);
+        sessionRef.current = null;
+      }
+    };
+  }, []);
+
+  // Déconnexion automatique après 15 min d'inactivité (OWASP Session Management)
+  useEffect(() => {
+    if (!session) return;
+
+    let timer: ReturnType<typeof setTimeout>;
+    const resetTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const current = sessionRef.current;
+        setSession(null);
+        setLoginError(
+          "Session verrouillée après 15 minutes d’inactivité. Veuillez vous reconnecter.",
+        );
+        if (current) {
+          void adminLogout(current);
+        }
+      }, IDLE_TIMEOUT_MS);
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      "pointerdown",
+      "keydown",
+      "scroll",
+    ];
+    events.forEach((evt) =>
+      window.addEventListener(evt, resetTimer, { passive: true }),
+    );
+    resetTimer();
+
+    return () => {
+      clearTimeout(timer);
+      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+    };
+  }, [session]);
+
   const handleUnauthorized = useCallback(() => {
-    clearStoredSession();
-    notifySessionChange();
+    const current = sessionRef.current;
+    setSession(null);
     setLoginError("Votre session a expiré. Veuillez vous reconnecter.");
+    if (current) {
+      void adminLogout(current);
+    }
   }, []);
 
   async function handleLogin(e: FormEvent) {
@@ -82,14 +108,20 @@ export function AdminShell() {
     setLoginError(null);
     try {
       const nextSession = await adminLogin(identifier, password);
-      notifySessionChange();
+      setSession(nextSession);
       setPassword("");
       setActiveTab(
         nextSession.user.role === "content_editor" ? "editorial" : "overview",
       );
     } catch (err) {
       if (err instanceof ApiError) {
-        setLoginError(err.message);
+        if (err.status === 429) {
+          setLoginError(
+            "Trop de tentatives de connexion. Patiente une minute avant de réessayer.",
+          );
+        } else {
+          setLoginError(err.message);
+        }
       } else {
         setLoginError("Connexion impossible. Vérifiez vos identifiants.");
       }
@@ -99,25 +131,34 @@ export function AdminShell() {
   }
 
   async function handleLogout() {
-    if (!session) return;
-    await adminLogout(session);
-    notifySessionChange();
+    const current = session;
+    setSession(null);
+    setLoginError(null);
+    if (current) {
+      await adminLogout(current);
+    }
   }
 
   if (!session) {
     return (
       <section className="mx-auto max-w-md px-5 py-16 sm:px-8 sm:py-24">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-          Back-office TchadElan
+          Back-office TchadElan · Accès restreint
         </p>
         <h1 className="font-serif-editorial mt-3 text-3xl font-bold tracking-tight text-[var(--ink)]">
-          Connexion administration
+          Authentification requise
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-          Accès réservé aux administrateurs et éditeurs de contenu habilités.
+          Accès réservé aux administrateurs et éditeurs habilités. Par sécurité,
+          la session n’est jamais mémorisée dans le navigateur et expire après
+          15 minutes d’inactivité.
         </p>
 
-        <form onSubmit={(e) => void handleLogin(e)} className="mt-8 space-y-5">
+        <form
+          onSubmit={(e) => void handleLogin(e)}
+          autoComplete="off"
+          className="mt-8 space-y-5"
+        >
           <div>
             <label
               htmlFor="admin-email"
@@ -128,7 +169,7 @@ export function AdminShell() {
             <input
               id="admin-email"
               type="email"
-              autoComplete="username"
+              autoComplete="off"
               required
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
@@ -147,7 +188,7 @@ export function AdminShell() {
             <input
               id="admin-password"
               type="password"
-              autoComplete="current-password"
+              autoComplete="new-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -169,7 +210,7 @@ export function AdminShell() {
             disabled={submitting}
             className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {submitting ? "Connexion en cours…" : "Se connecter"}
+            {submitting ? "Vérification en cours…" : "Se connecter"}
           </button>
         </form>
       </section>
@@ -187,7 +228,7 @@ export function AdminShell() {
       <header className="flex flex-col gap-4 pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-            Back-office TchadElan · {session.user.role}
+            Back-office TchadElan · {session.user.role} · Session volatile
           </p>
           <h1 className="font-serif-editorial mt-2 text-3xl font-bold tracking-tight text-[var(--ink)]">
             Pilotage éditorial &amp; opérations
@@ -203,11 +244,10 @@ export function AdminShell() {
           onClick={() => void handleLogout()}
           className="inline-flex h-9 items-center self-start rounded-full border border-[var(--line-strong)] px-4 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)] sm:self-auto"
         >
-          Déconnexion
+          Verrouiller &amp; déconnecter
         </button>
       </header>
 
-      {/* Navigation par onglets éditoriaux soulignés */}
       <nav
         aria-label="Sections du back-office"
         className="flex items-center gap-6 overflow-x-auto border-b border-[var(--line)]"

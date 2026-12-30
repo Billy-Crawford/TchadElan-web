@@ -139,37 +139,19 @@ export interface ReindexResult {
   deactivated_chunks: number;
 }
 
-const SESSION_KEY = "tchadelan_admin_session";
+const LEGACY_SESSION_KEY = "tchadelan_admin_session";
 
-export function loadStoredSession(): AdminSession | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as AdminSession;
-    if (!parsed?.access || !parsed?.user?.role) return null;
-    if (!ADMIN_ALLOWED_ROLES.has(parsed.user.role)) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-export function saveStoredSession(session: AdminSession): void {
+/**
+ * Purge toute trace résiduelle d'ancienne session dans les stockages navigateur.
+ * Les jetons admin ne doivent JAMAIS être persistés (mémoire RAM volatile uniquement).
+ */
+export function purgeLegacyBrowserStorage(): void {
   if (typeof window === "undefined") return;
   try {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    sessionStorage.removeItem(LEGACY_SESSION_KEY);
+    localStorage.removeItem(LEGACY_SESSION_KEY);
   } catch {
     // Ignore storage errors in restricted environments.
-  }
-}
-
-export function clearStoredSession(): void {
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorage.removeItem(SESSION_KEY);
-  } catch {
-    // Ignore storage errors.
   }
 }
 
@@ -185,6 +167,8 @@ export async function adminLogin(
   identifier: string,
   password: string,
 ): Promise<AdminSession> {
+  purgeLegacyBrowserStorage();
+
   const data = await apiRequest<AdminSession>("/api/v1/auth/login/", {
     method: "POST",
     body: JSON.stringify({
@@ -195,18 +179,20 @@ export async function adminLogin(
   });
 
   if (!ADMIN_ALLOWED_ROLES.has(data.user.role)) {
+    // Révoquer immédiatement le jeton d'un compte non-admin pour éviter toute fuite.
+    await adminLogout(data);
     throw new ApiError(
-      "Ce compte n’est pas habilité à accéder au back-office d’administration.",
+      "Identifiants invalides ou privilèges insuffisants.",
       403,
       "forbidden_role",
     );
   }
 
-  saveStoredSession(data);
   return data;
 }
 
 export async function adminLogout(session: AdminSession): Promise<void> {
+  purgeLegacyBrowserStorage();
   try {
     await apiRequest<void>("/api/v1/auth/logout/", {
       method: "POST",
@@ -215,9 +201,7 @@ export async function adminLogout(session: AdminSession): Promise<void> {
       cache: "no-store",
     });
   } catch {
-    // Toujours nettoyer localement même si le token est déjà expiré.
-  } finally {
-    clearStoredSession();
+    // Toujours nettoyer la mémoire même si le token est déjà expiré.
   }
 }
 
