@@ -7,7 +7,9 @@ import {
   adminLoginStep1,
   adminLogout,
   adminVerify2FA,
+  confirmPasswordReset,
   purgeLegacyBrowserStorage,
+  requestPasswordReset,
   type AdminLoginChallenge,
   type AdminSession,
 } from "@/lib/admin-api";
@@ -39,6 +41,11 @@ export function AdminShell() {
   const [password, setPassword] = useState("");
   const [challenge, setChallenge] = useState<AdminLoginChallenge | null>(null);
   const [otpCode, setOtpCode] = useState("");
+  const [resetMode, setResetMode] = useState(false);
+  const [resetCodeSent, setResetCodeSent] = useState(false);
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
@@ -157,6 +164,53 @@ export function AdminShell() {
     }
   }
 
+  async function handleResetRequest(e: FormEvent) {
+    e.preventDefault();
+    if (!identifier.trim() || submitting) return;
+    setSubmitting(true);
+    setLoginError(null);
+    setInfoMessage(null);
+    try {
+      const res = await requestPasswordReset(identifier);
+      setResetCodeSent(true);
+      setInfoMessage(res.detail);
+    } catch (err) {
+      setLoginError(
+        err instanceof ApiError
+          ? err.message
+          : "Impossible d’envoyer le code de réinitialisation.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleResetConfirm(e: FormEvent) {
+    e.preventDefault();
+    if (!identifier.trim() || resetCode.length !== 6 || !newPassword || submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setLoginError(null);
+    try {
+      const res = await confirmPasswordReset(identifier, resetCode, newPassword);
+      setResetMode(false);
+      setResetCodeSent(false);
+      setResetCode("");
+      setNewPassword("");
+      setPassword("");
+      setInfoMessage(res.detail);
+    } catch (err) {
+      setLoginError(
+        err instanceof ApiError
+          ? err.message
+          : "Impossible de réinitialiser le mot de passe.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function handleLogout() {
     const current = session;
     setSession(null);
@@ -172,18 +226,174 @@ export function AdminShell() {
     return (
       <section className="mx-auto max-w-md px-5 py-16 sm:px-8 sm:py-24">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-          Back-office TchadElan · Double authentification (2FA)
+          Back-office TchadElan ·{" "}
+          {resetMode ? "Réinitialisation sécurisée" : "Double authentification (2FA)"}
         </p>
         <h1 className="font-serif-editorial mt-3 text-3xl font-bold tracking-tight text-[var(--ink)]">
-          {challenge ? "Code de vérification" : "Authentification requise"}
+          {resetMode
+            ? resetCodeSent
+              ? "Définir un nouveau mot de passe"
+              : "Mot de passe oublié"
+            : challenge
+              ? "Code de vérification"
+              : "Authentification requise"}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-          {challenge
-            ? challenge.detail
-            : "Accès réservé aux administrateurs et éditeurs habilités. Par sécurité, chaque connexion exige un code à 6 chiffres envoyé par e-mail et n’est jamais mémorisée dans le navigateur."}
+          {resetMode
+            ? resetCodeSent
+              ? "Saisissez le code à 6 chiffres reçu par e-mail ainsi que votre nouveau mot de passe."
+              : "Indiquez votre adresse e-mail administrateur pour recevoir un code à usage unique valable 15 minutes."
+            : challenge
+              ? challenge.detail
+              : "Accès réservé aux administrateurs et éditeurs habilités. Par sécurité, chaque connexion exige un code à 6 chiffres envoyé par e-mail et n’est jamais mémorisée dans le navigateur."}
         </p>
 
-        {!challenge ? (
+        {infoMessage ? (
+          <p className="mt-5 border-l-2 border-[var(--sage)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--ink)]">
+            {infoMessage}
+          </p>
+        ) : null}
+
+        {resetMode ? (
+          !resetCodeSent ? (
+            <form
+              onSubmit={(e) => void handleResetRequest(e)}
+              autoComplete="off"
+              className="mt-8 space-y-5"
+            >
+              <div>
+                <label
+                  htmlFor="reset-email"
+                  className="block text-xs font-semibold text-[var(--ink)]"
+                >
+                  Adresse e-mail
+                </label>
+                <input
+                  id="reset-email"
+                  type="email"
+                  autoComplete="off"
+                  required
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="admin@tchadelan.td"
+                  className="mt-1.5 h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)]"
+                />
+              </div>
+
+              {loginError ? (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs text-[var(--error-fg)]"
+                >
+                  {loginError}
+                </p>
+              ) : null}
+
+              <div className="flex flex-col gap-3">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  {submitting ? "Envoi en cours…" : "Envoyer le code par e-mail"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetMode(false);
+                    setLoginError(null);
+                    setInfoMessage(null);
+                  }}
+                  className="text-xs font-medium text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+                >
+                  Retour à la connexion
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form
+              onSubmit={(e) => void handleResetConfirm(e)}
+              autoComplete="off"
+              className="mt-8 space-y-5"
+            >
+              <div>
+                <label
+                  htmlFor="reset-code"
+                  className="block text-xs font-semibold text-[var(--ink)]"
+                >
+                  Code à 6 chiffres
+                </label>
+                <input
+                  id="reset-code"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="\d{6}"
+                  maxLength={6}
+                  required
+                  value={resetCode}
+                  onChange={(e) =>
+                    setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="000000"
+                  className="tabular-nums mt-1.5 h-12 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-4 text-center text-xl font-bold tracking-[0.35em] text-[var(--ink)]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="reset-new-password"
+                  className="block text-xs font-semibold text-[var(--ink)]"
+                >
+                  Nouveau mot de passe (8 caractères min.)
+                </label>
+                <input
+                  id="reset-new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="mt-1.5 h-11 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-sm text-[var(--ink)]"
+                />
+              </div>
+
+              {loginError ? (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs text-[var(--error-fg)]"
+                >
+                  {loginError}
+                </p>
+              ) : null}
+
+              <div className="flex flex-col gap-3">
+                <button
+                  type="submit"
+                  disabled={submitting || resetCode.length !== 6}
+                  className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  {submitting
+                    ? "Enregistrement…"
+                    : "Enregistrer le nouveau mot de passe"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetMode(false);
+                    setResetCodeSent(false);
+                    setResetCode("");
+                    setNewPassword("");
+                    setLoginError(null);
+                  }}
+                  className="text-xs font-medium text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+                >
+                  Annuler
+                </button>
+              </div>
+            </form>
+          )
+        ) : !challenge ? (
           <form
             onSubmit={(e) => void handleStep1(e)}
             autoComplete="off"
@@ -209,12 +419,26 @@ export function AdminShell() {
             </div>
 
             <div>
-              <label
-                htmlFor="admin-password"
-                className="block text-xs font-semibold text-[var(--ink)]"
-              >
-                Mot de passe
-              </label>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="admin-password"
+                  className="block text-xs font-semibold text-[var(--ink)]"
+                >
+                  Mot de passe
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetMode(true);
+                    setResetCodeSent(false);
+                    setLoginError(null);
+                    setInfoMessage(null);
+                  }}
+                  className="text-xs font-medium text-[var(--cobalt)] underline-offset-4 hover:underline"
+                >
+                  Mot de passe oublié ?
+                </button>
+              </div>
               <input
                 id="admin-password"
                 type="password"

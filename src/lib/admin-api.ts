@@ -227,6 +227,30 @@ export async function adminLogout(session: AdminSession): Promise<void> {
   }
 }
 
+export function requestPasswordReset(email: string): Promise<{ detail: string }> {
+  return apiRequest<{ detail: string }>("/api/v1/auth/password-reset/request/", {
+    method: "POST",
+    body: JSON.stringify({ email: email.trim() }),
+    cache: "no-store",
+  });
+}
+
+export function confirmPasswordReset(
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<{ detail: string }> {
+  return apiRequest<{ detail: string }>("/api/v1/auth/password-reset/confirm/", {
+    method: "POST",
+    body: JSON.stringify({
+      email: email.trim(),
+      code: code.trim(),
+      new_password: newPassword,
+    }),
+    cache: "no-store",
+  });
+}
+
 export function fetchOverviewStats(token: string): Promise<OverviewStats> {
   return apiRequest<OverviewStats>("/api/v1/admin/stats/overview/", {
     headers: authHeaders(token),
