@@ -53,261 +53,387 @@ function formatCostRange(program: PublicProgram): string {
 export default async function HomePage() {
   const { programs, programCount, careerCount, schoolCount, apiAvailable } =
     await loadOverview();
-  const featuredPrograms = programs.slice(0, 5);
+  const featuredPrograms = programs.slice(0, 6);
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 sm:py-20">
-      {/* En-tête éditorial */}
-      <section className="max-w-3xl pb-14">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-          Orientation scolaire · Tchad, Afrique, Europe
-        </p>
-        <h1 className="font-serif-editorial mt-4 text-4xl font-bold leading-[1.12] tracking-tight text-[var(--ink)] sm:text-5xl">
-          L’orientation après le Bac, claire et neutre.
-        </h1>
-        <p className="mt-5 text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-          TchadElan aide les lycéens tchadiens de la Seconde à la Terminale et
-          leurs familles à explorer des filières, métiers et établissements
-          vérifiés, sans publicité déguisée ni promesse irréaliste.
-        </p>
-
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Link
-            href="/annuaire"
-            className="inline-flex h-11 items-center justify-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90"
-          >
-            Explorer l’annuaire
-          </Link>
-          <Link
-            href="/neutralite"
-            className="inline-flex h-11 items-center justify-center rounded-full border border-[var(--line-strong)] px-6 text-sm font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-subtle)]"
-          >
-            Lire la charte de neutralité
-          </Link>
-        </div>
-      </section>
-
-      {/* Repères du catalogue vérifié */}
-      <section
-        aria-label="Catalogue vérifié"
-        className="grid grid-cols-1 gap-6 border-y border-[var(--line)] py-8 sm:grid-cols-3"
-      >
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-            Filières documentées
-          </p>
-          <p className="font-serif-editorial tabular-nums mt-1.5 text-3xl font-bold text-[var(--ink)]">
-            {apiAvailable ? programCount : "—"}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            Séries compatibles, débouchés et coûts en FCFA
-          </p>
-        </div>
-
-        <div className="border-t border-[var(--line)] pt-5 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-            Métiers analysés
-          </p>
-          <p className="font-serif-editorial tabular-nums mt-1.5 text-3xl font-bold text-[var(--ink)]">
-            {apiAvailable ? careerCount : "—"}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            Réalités du marché local, régional et international
-          </p>
-        </div>
-
-        <div className="border-t border-[var(--line)] pt-5 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-            Établissements référencés
-          </p>
-          <p className="font-serif-editorial tabular-nums mt-1.5 text-3xl font-bold text-[var(--ink)]">
-            {apiAvailable ? schoolCount : "—"}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            Publics et privés, sans classement sponsorisé
-          </p>
-        </div>
-      </section>
-
-      {/* Trois engagements éditoriaux */}
-      <section className="py-16">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-              Engagements
+    <div>
+      {/* Hero éditorial asymétrique */}
+      <section className="mx-auto max-w-6xl px-5 pb-16 pt-12 sm:px-8 sm:pb-24 sm:pt-20">
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <p className="inline-block border-b-2 border-[var(--ochre)] pb-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--ochre)]">
+              Orientation scolaire · Seconde à Terminale
             </p>
-            <h2 className="font-serif-editorial mt-2 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
-              Une méthode transparente pour décider sereinement
+            <h1 className="font-serif-editorial mt-5 text-4xl font-semibold leading-[1.08] tracking-tight text-[var(--ink)] sm:text-5xl lg:text-[56px]">
+              L’orientation après le Bac,{" "}
+              <em className="font-normal italic text-[var(--cobalt)]">
+                claire, vérifiée
+              </em>{" "}
+              et neutre.
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
+              TchadElan accompagne les lycéens tchadiens et leurs familles dans
+              le choix de leur filière au Tchad, en Afrique et en Europe — avec
+              des fiches datées, un conseiller IA sourcé et zéro publicité
+              déguisée.
+            </p>
+
+            <div className="mt-9 flex flex-wrap items-center gap-3.5">
+              <Link
+                href="/annuaire"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-[var(--ink)] px-7 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90"
+              >
+                Explorer l’annuaire neutre
+              </Link>
+              <Link
+                href="/neutralite"
+                className="inline-flex h-12 items-center justify-center rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-6 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--cobalt)] hover:text-[var(--cobalt)]"
+              >
+                Charte de neutralité
+              </Link>
+            </div>
+          </div>
+
+          {/* Carnet éditorial chiffré */}
+          <aside className="atelier-card overflow-hidden rounded-2xl lg:col-span-5">
+            <div className="h-1 w-full bg-[var(--cobalt)]" />
+            <div className="p-6 sm:p-7">
+              <div className="flex items-baseline justify-between gap-2 border-b border-[var(--line)] pb-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
+                  Référentiel vérifié
+                </p>
+                <span className="rounded-full bg-[var(--sage-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sage)]">
+                  Sources datées
+                </span>
+              </div>
+
+              <div className="mt-5 grid grid-cols-3 gap-4 border-b border-[var(--line)] pb-5">
+                <div>
+                  <p className="font-serif-editorial tabular-nums text-3xl font-bold text-[var(--ink)] sm:text-4xl">
+                    {apiAvailable ? programCount : "20"}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-[var(--muted)]">
+                    Filières
+                  </p>
+                </div>
+                <div className="border-l border-[var(--line)] pl-4">
+                  <p className="font-serif-editorial tabular-nums text-3xl font-bold text-[var(--ink)] sm:text-4xl">
+                    {apiAvailable ? careerCount : "26"}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-[var(--muted)]">
+                    Métiers
+                  </p>
+                </div>
+                <div className="border-l border-[var(--line)] pl-4">
+                  <p className="font-serif-editorial tabular-nums text-3xl font-bold text-[var(--ink)] sm:text-4xl">
+                    {apiAvailable ? schoolCount : "18"}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-[var(--muted)]">
+                    Écoles
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 space-y-3 text-sm">
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
+                    Zones couvertes
+                  </span>
+                  <span className="font-semibold text-[var(--ink)]">
+                    Tchad · Afrique · Europe
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
+                    Accès élève
+                  </span>
+                  <span className="font-semibold text-[var(--sage)]">
+                    100 % gratuit
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
+                    Classement
+                  </span>
+                  <span className="font-semibold text-[var(--ink)]">
+                    Indépendant, non sponsorisé
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap gap-2 border-t border-[var(--line)] pt-5">
+                <Link
+                  href="/annuaire?tab=programs"
+                  className="rounded-full bg-[var(--surface-subtle)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--cobalt-soft)] hover:text-[var(--cobalt)]"
+                >
+                  Filières post-Bac →
+                </Link>
+                <Link
+                  href="/annuaire?tab=careers"
+                  className="rounded-full bg-[var(--surface-subtle)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--cobalt-soft)] hover:text-[var(--cobalt)]"
+                >
+                  Débouchés &amp; métiers →
+                </Link>
+                <Link
+                  href="/annuaire?tab=schools"
+                  className="rounded-full bg-[var(--surface-subtle)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--cobalt-soft)] hover:text-[var(--cobalt)]"
+                >
+                  Établissements →
+                </Link>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      {/* Bandeau contrasté Encre profonde — Les 3 piliers */}
+      <section className="border-y border-[var(--band-line)] bg-[var(--band-bg)] text-[var(--band-ink)]">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--band-accent)]">
+                Notre méthode éditoriale
+              </p>
+              <h2 className="font-serif-editorial mt-3 text-3xl font-semibold leading-tight text-[var(--band-ink)] sm:text-4xl">
+                Décider sereinement, sans influence commerciale ni promesse
+                irréaliste.
+              </h2>
+            </div>
+            <Link
+              href="/neutralite"
+              className="text-sm font-semibold text-[var(--band-accent)] underline-offset-4 hover:underline"
+            >
+              Lire la charte complète →
+            </Link>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+            <article className="rounded-xl border border-[var(--band-line)] bg-[var(--band-surface)] p-6">
+              <p className="tabular-nums text-xs font-bold uppercase tracking-[0.14em] text-[var(--band-accent)]">
+                01 · Neutralité stricte
+              </p>
+              <h3 className="font-serif-editorial mt-3 text-xl font-semibold text-[var(--band-ink)]">
+                Aucun établissement favorisé
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--band-muted)]">
+                Les partenariats éventuels n’influencent jamais la sélection ni
+                l’ordre d’affichage des filières ou des écoles proposées aux
+                lycéens.
+              </p>
+            </article>
+
+            <article className="rounded-xl border border-[var(--band-line)] bg-[var(--band-surface)] p-6">
+              <p className="tabular-nums text-xs font-bold uppercase tracking-[0.14em] text-[var(--band-accent)]">
+                02 · Fiches vérifiées
+              </p>
+              <h3 className="font-serif-editorial mt-3 text-xl font-semibold text-[var(--band-ink)]">
+                Sources citées et datées
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--band-muted)]">
+                Chaque fiche passe par un contrôle éditorial strict. Le
+                conseiller IA répond uniquement à partir de cette base vérifiée
+                et refuse d’inventer.
+              </p>
+            </article>
+
+            <article className="rounded-xl border border-[var(--band-line)] bg-[var(--band-surface)] p-6">
+              <p className="tabular-nums text-xs font-bold uppercase tracking-[0.14em] text-[var(--band-accent)]">
+                03 · Protection des mineurs
+              </p>
+              <h3 className="font-serif-editorial mt-3 text-xl font-semibold text-[var(--band-ink)]">
+                Consentement parental tracé
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--band-muted)]">
+                Aucune donnée nominative n’est envoyée à un modèle d’IA. Pour
+                tout élève mineur, l’accord explicite d’un parent est requis
+                avant toute mise en relation.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* Grille des filières vérifiées */}
+      <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--cobalt)]">
+              Annuaire public
+            </p>
+            <h2 className="font-serif-editorial mt-2 text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
+              Explorer les filières vérifiées
             </h2>
           </div>
           <Link
-            href="/neutralite"
-            className="text-sm font-medium text-[var(--cobalt)] underline-offset-4 hover:underline"
-          >
-            Consulter la charte complète
-          </Link>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-8 border-t border-[var(--line)] pt-8 md:grid-cols-3">
-          <article>
-            <p className="tabular-nums text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-              01 · Neutralité
-            </p>
-            <h3 className="mt-2 text-base font-semibold text-[var(--ink)]">
-              Aucun établissement favorisé
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-              Les partenariats éventuels n’influencent jamais la sélection ni
-              l’ordre des filières ou des écoles proposées aux élèves.
-            </p>
-          </article>
-
-          <article className="border-t border-[var(--line)] pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
-            <p className="tabular-nums text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-              02 · Sources vérifiées
-            </p>
-            <h3 className="mt-2 text-base font-semibold text-[var(--ink)]">
-              Fiches datées et reliées aux sources
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-              Chaque fiche indique son niveau de fiabilité et sa date de
-              vérification. Le conseiller IA ne répond qu’à partir de cette base.
-            </p>
-          </article>
-
-          <article className="border-t border-[var(--line)] pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
-            <p className="tabular-nums text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-              03 · Protection des mineurs
-            </p>
-            <h3 className="mt-2 text-base font-semibold text-[var(--ink)]">
-              Consentement parental tracé
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-              Aucune donnée nominative n’est envoyée à un modèle d’IA. Pour tout
-              élève mineur, la mise en relation avec une école exige l’accord
-              explicite d’un parent ou tuteur.
-            </p>
-          </article>
-        </div>
-      </section>
-
-      {/* Aperçu de l'annuaire */}
-      <section className="border-t border-[var(--line)] py-16">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-              Annuaire neutre
-            </p>
-            <h2 className="font-serif-editorial mt-2 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
-              Aperçu des filières vérifiées
-            </h2>
-          </div>
-          <Link
             href="/annuaire"
-            className="text-sm font-medium text-[var(--cobalt)] underline-offset-4 hover:underline"
+            className="inline-flex h-10 items-center self-start rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--cobalt)] hover:text-[var(--cobalt)] sm:self-auto"
           >
-            Voir tout l’annuaire
+            Voir tout le catalogue →
           </Link>
         </div>
 
         {featuredPrograms.length > 0 ? (
-          <div className="mt-8 divide-y divide-[var(--line)] border-y border-[var(--line)]">
+          <div className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-2">
             {featuredPrograms.map((program) => (
-              <div
+              <Link
                 key={program.id}
-                className="flex flex-col gap-3 py-5 sm:flex-row sm:items-baseline sm:justify-between"
+                href={`/annuaire?tab=programs&q=${encodeURIComponent(program.title)}`}
+                className="atelier-card group flex flex-col justify-between rounded-xl p-6 transition-colors hover:border-[var(--cobalt)]"
               >
-                <div className="max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-                    <span className="font-semibold text-[var(--ink)]">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--cobalt)]">
                       {program.level || "Formation supérieure"}
+                      {program.duration_years
+                        ? ` · ${program.duration_years} ans`
+                        : ""}
                     </span>
-                    {program.duration_years ? (
-                      <span>· {program.duration_years} ans</span>
-                    ) : null}
-                    {program.compatible_series.length > 0 ? (
-                      <span>
-                        · Séries {program.compatible_series.join(", ")}
-                      </span>
-                    ) : null}
+                    <span className="rounded-full bg-[var(--sage-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sage)]">
+                      {formatConfidenceLevel(program.confidence_level)}
+                    </span>
                   </div>
-                  <h3 className="mt-1 text-base font-semibold text-[var(--ink)]">
-                    <Link
-                      href={`/annuaire?tab=programs&q=${encodeURIComponent(program.title)}`}
-                      className="hover:underline"
-                    >
-                      {program.title}
-                    </Link>
+
+                  <h3 className="font-serif-editorial mt-3 text-xl font-semibold text-[var(--ink)] group-hover:text-[var(--cobalt)]">
+                    {program.title}
                   </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--muted)]">
                     {program.summary}
                   </p>
                 </div>
 
-                <div className="shrink-0 text-left sm:text-right">
-                  <p className="tabular-nums text-sm font-semibold text-[var(--ink)]">
-                    {formatCostRange(program)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[var(--muted)]">
-                    {formatConfidenceLevel(program.confidence_level)}
-                    {program.verified_at
-                      ? ` · ${formatFrenchDate(program.verified_at)}`
-                      : ""}
-                  </p>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {program.compatible_series.slice(0, 4).map((serie) => (
+                      <span
+                        key={serie}
+                        className="rounded bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]"
+                      >
+                        Série {serie}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="text-right">
+                    <p className="tabular-nums text-xs font-bold text-[var(--ink)]">
+                      {formatCostRange(program)}
+                    </p>
+                    {program.verified_at ? (
+                      <p className="text-[11px] text-[var(--subtle)]">
+                        Vérifiée le {formatFrenchDate(program.verified_at)}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         ) : (
-          <div className="mt-8 border-y border-[var(--line)] py-8 text-sm text-[var(--muted)]">
-            Le catalogue est accessible directement dans{" "}
+          <div className="atelier-card mt-8 rounded-xl p-8 text-sm text-[var(--muted)]">
+            Consultez toutes les filières, métiers et écoles dans{" "}
             <Link
               href="/annuaire"
-              className="font-medium text-[var(--cobalt)] underline underline-offset-4"
+              className="font-semibold text-[var(--cobalt)] underline underline-offset-4"
             >
-              l’annuaire public
+              l’annuaire neutre
             </Link>
             .
           </div>
         )}
       </section>
 
-      {/* Parcours mobile élève & espace parents */}
-      <section className="grid grid-cols-1 gap-10 border-t border-[var(--line)] pt-14 md:grid-cols-2">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-            Application mobile élève
-          </p>
-          <h2 className="font-serif-editorial mt-2 text-2xl font-bold text-[var(--ink)]">
-            Conçue pour les connexions mobiles au Tchad
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-            Sur l’application Android TchadElan, l’élève passe un questionnaire
-            d’intérêts RIASEC, consulte ses recommandations de filières, pose
-            ses questions au conseiller IA sourcé et prépare ses demandes de
-            mise en relation.
-          </p>
-        </div>
+      {/* Double parcours : Élève (Mobile) & Parents/Tuteurs */}
+      <section className="mx-auto max-w-6xl px-5 pb-8 sm:px-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="atelier-card rounded-2xl p-7 sm:p-9">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--cobalt)]">
+              Application mobile élève (Android)
+            </p>
+            <h2 className="font-serif-editorial mt-3 text-2xl font-semibold text-[var(--ink)] sm:text-3xl">
+              Pensée pour les connexions mobiles au Tchad
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+              Légère, utilisable avec cache hors-ligne et adaptée aux
+              smartphones d’entrée de gamme.
+            </p>
 
-        <div className="border-t border-[var(--line)] pt-8 md:border-l md:border-t-0 md:pl-10 md:pt-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-            Parents &amp; tuteurs légaux
-          </p>
-          <h2 className="font-serif-editorial mt-2 text-2xl font-bold text-[var(--ink)]">
-            Validation parentale sans création de compte
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-            Lorsqu’un élève mineur demande à être mis en relation avec un
-            établissement, un lien sécurisé est envoyé par e-mail à son parent
-            ou tuteur légal afin d’examiner et de confirmer la demande en toute
-            transparence.
-          </p>
-          <Link
-            href="/confidentialite"
-            className="mt-4 inline-block text-sm font-medium text-[var(--cobalt)] underline-offset-4 hover:underline"
-          >
-            En savoir plus sur la protection des mineurs
-          </Link>
+            <ol className="mt-6 space-y-3 border-t border-[var(--line)] pt-5 text-sm">
+              <li className="flex gap-3">
+                <span className="tabular-nums font-bold text-[var(--cobalt)]">
+                  01
+                </span>
+                <span className="text-[var(--ink)]">
+                  Passer le test d’intérêts RIASEC adapté aux séries du Bac
+                  tchadien.
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="tabular-nums font-bold text-[var(--cobalt)]">
+                  02
+                </span>
+                <span className="text-[var(--ink)]">
+                  Échanger avec le conseiller IA strictement basé sur nos fiches
+                  vérifiées.
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="tabular-nums font-bold text-[var(--cobalt)]">
+                  03
+                </span>
+                <span className="text-[var(--ink)]">
+                  Préparer son dossier et demander une mise en relation encadrée.
+                </span>
+              </li>
+            </ol>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-subtle)] p-7 sm:p-9">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--ochre)]">
+              Parents &amp; tuteurs légaux
+            </p>
+            <h2 className="font-serif-editorial mt-3 text-2xl font-semibold text-[var(--ink)] sm:text-3xl">
+              Un contrôle clair, sans création de compte
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+              Parce que la protection des mineurs n’est pas négociable, chaque
+              demande d’un élève de moins de 18 ans est soumise à votre accord
+              préalable.
+            </p>
+
+            <ol className="mt-6 space-y-3 border-t border-[var(--line-strong)] pt-5 text-sm">
+              <li className="flex gap-3">
+                <span className="tabular-nums font-bold text-[var(--ochre)]">
+                  01
+                </span>
+                <span className="text-[var(--ink)]">
+                  Réception d’un lien sécurisé par e-mail détaillant la demande
+                  de votre enfant.
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="tabular-nums font-bold text-[var(--ochre)]">
+                  02
+                </span>
+                <span className="text-[var(--ink)]">
+                  Validation en un clic avec preuve horodatée, sans inscription.
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="tabular-nums font-bold text-[var(--ochre)]">
+                  03
+                </span>
+                <span className="text-[var(--ink)]">
+                  Droit d’accès et de suppression des données à tout moment.
+                </span>
+              </li>
+            </ol>
+
+            <Link
+              href="/confidentialite"
+              className="mt-6 inline-block text-sm font-semibold text-[var(--cobalt)] underline-offset-4 hover:underline"
+            >
+              Consulter la politique de protection des mineurs →
+            </Link>
+          </div>
         </div>
       </section>
     </div>

@@ -1,17 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #faf8f4;
+  --bg: #faf7f0;
   --surface: #ffffff;
-  --surface-subtle: #f2eee6;
-  --ink: #14181f;
-  --muted: #5d6673;
-  --subtle: #7a8390;
-  --line: #e5dfd3;
-  --line-strong: #d4ccb9;
-  --cobalt: #1d4ed8;
-  --sage: #2f6f5e;
+  --surface-subtle: #f1ebe0;
+  --surface-elevated: #fffdf9;
+  --ink: #121721;
+  --muted: #4b5563;
+  --subtle: #6b7280;
+  --line: #e4dccb;
+  --line-strong: #cfc4ae;
+  --cobalt: #1b4fd8;
+  --cobalt-soft: #edf2ff;
+  --sage: #1f6f5b;
+  --sage-soft: #eaf5f1;
   --ochre: #b45309;
+  --ochre-soft: #fdf3e3;
+  --band-bg: #131c2b;
+  --band-surface: #1b273b;
+  --band-ink: #f8f5ee;
+  --band-muted: #b7c2d1;
+  --band-accent: #e5a93c;
+  --band-line: #28364d;
   --warning-bg: #fef7e6;
   --warning-fg: #92400e;
   --error-bg: #fef2f2;
@@ -20,17 +30,27 @@
 }
 
 html.dark {
-  --bg: #11161c;
-  --surface: #19212a;
-  --surface-subtle: #202a36;
-  --ink: #f3f4f6;
-  --muted: #93a1b2;
-  --subtle: #7e8e9f;
-  --line: #283340;
-  --line-strong: #384657;
-  --cobalt: #60a5fa;
-  --sage: #4ade80;
-  --ochre: #fbbf24;
+  --bg: #0f141b;
+  --surface: #171f2a;
+  --surface-subtle: #1e2836;
+  --surface-elevated: #1c2533;
+  --ink: #f4f1ea;
+  --muted: #9aa7b8;
+  --subtle: #7f8fa3;
+  --line: #263242;
+  --line-strong: #37475d;
+  --cobalt: #6aa2ff;
+  --cobalt-soft: #172742;
+  --sage: #4dd0a5;
+  --sage-soft: #122d27;
+  --ochre: #f5b942;
+  --ochre-soft: #2e2412;
+  --band-bg: #171f2a;
+  --band-surface: #1f2a38;
+  --band-ink: #f4f1ea;
+  --band-muted: #9aa7b8;
+  --band-accent: #f5b942;
+  --band-line: #2b384a;
   --warning-bg: #2a2213;
   --warning-fg: #fcd34d;
   --error-bg: #2c1618;
@@ -64,17 +84,23 @@ html.dark {
 body {
   background-color: var(--bg);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
 }
 
 .font-serif-editorial {
-  font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.atelier-card {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(18, 23, 33, 0.04);
 }
 
 *:focus-visible {

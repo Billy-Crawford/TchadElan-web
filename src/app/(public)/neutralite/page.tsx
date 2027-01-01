@@ -37,12 +37,12 @@ const COMMITMENTS = [
 
 export default function NeutralityPage() {
   return (
-    <article className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-      <header className="pb-10">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+    <article className="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
+      <header className="max-w-2xl pb-10">
+        <p className="inline-block border-b-2 border-[var(--ochre)] pb-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--ochre)]">
           Charte éditoriale · EF-02
         </p>
-        <h1 className="font-serif-editorial mt-3 text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
+        <h1 className="font-serif-editorial mt-4 text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-5xl">
           Charte de neutralité et de fiabilité
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[var(--muted)]">
@@ -52,18 +52,22 @@ export default function NeutralityPage() {
         </p>
       </header>
 
-      <ol className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
+      <ol className="space-y-4">
         {COMMITMENTS.map((item) => (
-          <li key={item.number} className="py-7">
-            <p className="tabular-nums text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-              Engagement {item.number}
-            </p>
-            <h2 className="mt-1.5 text-lg font-semibold text-[var(--ink)]">
-              {item.title}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-              {item.body}
-            </p>
+          <li key={item.number} className="atelier-card rounded-xl p-6 sm:p-7">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-baseline sm:gap-6">
+              <span className="font-serif-editorial tabular-nums text-2xl font-bold text-[var(--cobalt)]">
+                {item.number}
+              </span>
+              <div>
+                <h2 className="font-serif-editorial text-xl font-semibold text-[var(--ink)]">
+                  {item.title}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+                  {item.body}
+                </p>
+              </div>
+            </div>
           </li>
         ))}
       </ol>
@@ -71,15 +75,15 @@ export default function NeutralityPage() {
       <div className="mt-10 flex flex-wrap items-center gap-4 text-sm">
         <Link
           href="/annuaire"
-          className="inline-flex h-10 items-center rounded-full bg-[var(--ink)] px-5 font-semibold text-[var(--bg)] hover:opacity-90"
+          className="inline-flex h-11 items-center rounded-full bg-[var(--ink)] px-6 font-semibold text-[var(--bg)] hover:opacity-90"
         >
           Explorer l’annuaire neutre
         </Link>
         <Link
           href="/confidentialite"
-          className="font-medium text-[var(--cobalt)] underline-offset-4 hover:underline"
+          className="font-semibold text-[var(--cobalt)] underline-offset-4 hover:underline"
         >
-          Lire la politique de protection des mineurs
+          Lire la politique de protection des mineurs →
         </Link>
       </div>
     </article>
